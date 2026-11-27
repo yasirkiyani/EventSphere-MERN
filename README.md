@@ -151,3 +151,5 @@ See `server/.env.example` and `client/.env.example`. Key values:
 ## License
 
 Academic project — Aptech eProject. Demo data is clearly separated via the seed script.
+#   E v e n t S p h e r e - M E R N  
+ 
