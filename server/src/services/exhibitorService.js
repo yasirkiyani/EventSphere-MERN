@@ -5,7 +5,7 @@ const boothRepo = require('../repositories/boothRepository');
 const userRepo = require('../repositories/userRepository');
 const activityRepo = require('../repositories/activityRepository');
 const notificationService = require('./notificationService');
-const mongoose = require('mongoose');
+const { runInTransaction } = require('../utils/transaction');
 
 const getOrCreateProfile = async (userId) => {
   let profile = await exhibitorRepo.findProfileByUser(userId);
@@ -56,36 +56,31 @@ const reviewApplication = async (applicationId, { action, boothId, reason, notes
   const currentBoothIds = appBoothIds(application);
   const targetIds = boothId ? [boothId.toString()] : currentBoothIds;
 
-  const session = await mongoose.startSession();
-  let updated;
-  try {
-    await session.withTransaction(async () => {
-      updated = await exhibitorRepo.updateApplication(applicationId, {
-        status, rejectionReason: reason, adminNotes: notes,
-        reviewedBy: adminId, reviewedAt: new Date(),
-        booth: targetIds[0] || undefined, booths: targetIds.length ? targetIds : undefined,
-        $push: { history: { action: `application.${action}`, by: adminId, note: notes || reason } },
-      });
-      if (action === 'approved' && targetIds.length) {
-        for (const targetId of targetIds) {
-          const booth = await boothRepo.findBoothById(targetId);
-          if (!booth) throw new AppError('Booth not found', 404);
-          const boothAppRef = booth.application?._id || booth.application || null;
-          const reservedByThisApp = boothAppRef && boothAppRef.toString() === applicationId;
-          if (booth.status !== 'available' && !(booth.status === 'reserved' && reservedByThisApp)) {
-            throw new AppError(`Booth ${booth.boothNumber} is not available`, 409);
-          }
-          await boothRepo.updateBooth(targetId, { status: 'occupied', assignedTo: application.exhibitor._id || application.exhibitor, application: applicationId });
-        }
-      } else if (action === 'rejected') {
-        for (const oldId of currentBoothIds) {
-          await boothRepo.updateBooth(oldId, { status: 'available', assignedTo: null, application: null });
-        }
-      }
+  const updated = await runInTransaction(async () => {
+    const result = await exhibitorRepo.updateApplication(applicationId, {
+      status, rejectionReason: reason, adminNotes: notes,
+      reviewedBy: adminId, reviewedAt: new Date(),
+      booth: targetIds[0] || undefined, booths: targetIds.length ? targetIds : undefined,
+      $push: { history: { action: `application.${action}`, by: adminId, note: notes || reason } },
     });
-  } finally {
-    await session.endSession();
-  }
+    if (action === 'approved' && targetIds.length) {
+      for (const targetId of targetIds) {
+        const booth = await boothRepo.findBoothById(targetId);
+        if (!booth) throw new AppError('Booth not found', 404);
+        const boothAppRef = booth.application?._id || booth.application || null;
+        const reservedByThisApp = boothAppRef && boothAppRef.toString() === applicationId;
+        if (booth.status !== 'available' && !(booth.status === 'reserved' && reservedByThisApp)) {
+          throw new AppError(`Booth ${booth.boothNumber} is not available`, 409);
+        }
+        await boothRepo.updateBooth(targetId, { status: 'occupied', assignedTo: application.exhibitor._id || application.exhibitor, application: applicationId });
+      }
+    } else if (action === 'rejected') {
+      for (const oldId of currentBoothIds) {
+        await boothRepo.updateBooth(oldId, { status: 'available', assignedTo: null, application: null });
+      }
+    }
+    return result;
+  });
 
   await notificationService.create({
     user: application.exhibitor._id || application.exhibitor, expo: application.expo._id || application.expo,
@@ -139,26 +134,21 @@ const reserveBooths = async (userId, applicationId, rawIds) => {
   const booths = await validateBoothSelection(boothIds, expoId, applicationId);
 
   const newIds = new Set(boothIds.map(String));
-  const session = await mongoose.startSession();
-  try {
-    await session.withTransaction(async () => {
-      // release previously reserved booths not in the new selection
-      for (const oldId of appBoothIds(application)) {
-        if (!newIds.has(oldId)) {
-          await boothRepo.updateBooth(oldId, { status: 'available', assignedTo: null, application: null });
-        }
+  await runInTransaction(async () => {
+    // release previously reserved booths not in the new selection
+    for (const oldId of appBoothIds(application)) {
+      if (!newIds.has(oldId)) {
+        await boothRepo.updateBooth(oldId, { status: 'available', assignedTo: null, application: null });
       }
-      for (const booth of booths) {
-        await boothRepo.updateBooth(booth._id, { status: 'reserved', assignedTo: userId, application: applicationId });
-      }
-      await exhibitorRepo.updateApplication(applicationId, {
-        booth: boothIds[0], booths: boothIds,
-        $push: { history: { action: 'booth.reserved', by: userId, note: `${boothIds.length} booth(s)` } },
-      });
+    }
+    for (const booth of booths) {
+      await boothRepo.updateBooth(booth._id, { status: 'reserved', assignedTo: userId, application: applicationId });
+    }
+    await exhibitorRepo.updateApplication(applicationId, {
+      booth: boothIds[0], booths: boothIds,
+      $push: { history: { action: 'booth.reserved', by: userId, note: `${boothIds.length} booth(s)` } },
     });
-  } finally {
-    await session.endSession();
-  }
+  });
 
   const admins = await userRepo.list({ role: 'admin', page: { skip: 0, limit: 100 } });
   const list = booths.map((b) => `${b.boothNumber} (${b.hall?.name || 'hall'})`).join(', ');
@@ -211,27 +201,22 @@ const reassignBooths = async (applicationId, rawIds, adminId, note) => {
   const newIds = new Set(boothIds.map(String));
   const oldIds = appBoothIds(application).filter((id) => !newIds.has(id));
 
-  const session = await mongoose.startSession();
-  try {
-    await session.withTransaction(async () => {
-      for (const oldId of oldIds) {
-        await boothRepo.updateBooth(oldId, { status: 'available', assignedTo: null, application: null });
-      }
-      for (const booth of booths) {
-        await boothRepo.updateBooth(booth._id, {
-          status: 'occupied', assignedTo: application.exhibitor._id || application.exhibitor, application: applicationId,
-        });
-      }
-      const update = {
-        booth: boothIds[0], booths: boothIds,
-        $push: { history: { action: 'booth.reassigned', by: adminId, note: `${boothIds.length} booth(s): ${note || ''}` } },
-      };
-      if (application.boothChangeRequest?.status === 'pending') update['boothChangeRequest.status'] = 'approved';
-      await exhibitorRepo.updateApplication(applicationId, update);
-    });
-  } finally {
-    await session.endSession();
-  }
+  await runInTransaction(async () => {
+    for (const oldId of oldIds) {
+      await boothRepo.updateBooth(oldId, { status: 'available', assignedTo: null, application: null });
+    }
+    for (const booth of booths) {
+      await boothRepo.updateBooth(booth._id, {
+        status: 'occupied', assignedTo: application.exhibitor._id || application.exhibitor, application: applicationId,
+      });
+    }
+    const update = {
+      booth: boothIds[0], booths: boothIds,
+      $push: { history: { action: 'booth.reassigned', by: adminId, note: `${boothIds.length} booth(s): ${note || ''}` } },
+    };
+    if (application.boothChangeRequest?.status === 'pending') update['boothChangeRequest.status'] = 'approved';
+    await exhibitorRepo.updateApplication(applicationId, update);
+  });
 
   const list = booths.map((b) => `${b.boothNumber} (${b.hall?.name || 'hall'})`).join(', ');
   await notificationService.create({

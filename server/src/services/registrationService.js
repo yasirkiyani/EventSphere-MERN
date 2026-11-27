@@ -2,7 +2,7 @@ const AppError = require('../utils/AppError');
 const regRepo = require('../repositories/registrationRepository');
 const expoRepo = require('../repositories/expoRepository');
 const userRepo = require('../repositories/userRepository');
-const mongoose = require('mongoose');
+const { runInTransaction } = require('../utils/transaction');
 const activityRepo = require('../repositories/activityRepository');
 const notificationService = require('./notificationService');
 
@@ -23,19 +23,14 @@ const register = async (expoId, userId, { ticketType = 'general' } = {}) => {
   const existing = await regRepo.findRegistration(expoId, userId);
   if (existing && existing.status !== 'cancelled') throw new AppError('You are already registered for this expo', 409);
 
-  // capacity check inside transaction
-  const session = await mongoose.startSession();
-  let registration;
-  try {
-    await session.withTransaction(async () => {
-      const count = await regRepo.count({ expo: expoId, status: { $ne: 'cancelled' } });
-      if (expo.capacity > 0 && count >= expo.capacity) throw new AppError('Expo registration capacity reached', 409);
-      registration = await regRepo.createRegistration({ expo: expoId, attendee: userId, ticketType, status: 'registered' });
-      await regRepo.createTicket({ registration: registration._id, expo: expoId, attendee: userId });
-    });
-  } finally {
-    await session.endSession();
-  }
+  // capacity check inside transaction (falls back to sequential writes on standalone MongoDB)
+  const registration = await runInTransaction(async () => {
+    const count = await regRepo.count({ expo: expoId, status: { $ne: 'cancelled' } });
+    if (expo.capacity > 0 && count >= expo.capacity) throw new AppError('Expo registration capacity reached', 409);
+    const reg = await regRepo.createRegistration({ expo: expoId, attendee: userId, ticketType, status: 'registered' });
+    await regRepo.createTicket({ registration: reg._id, expo: expoId, attendee: userId });
+    return reg;
+  });
 
   await activityRepo.log({ actor: userId, action: 'registration.created', entity: 'AttendeeRegistration', entityId: registration._id, meta: { expo: expoId } });
   return registration;
