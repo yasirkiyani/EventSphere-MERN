@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
 import { Badge, Card, EmptyState, Field, formatDate, PageLoader, Pagination, statusColor } from '../../components/ui';
 import { Search } from 'lucide-react';
+import { fileUrl } from '../../utils/fileUrl';
 
 const Expos = () => {
   const [params, setParams] = useSearchParams();
@@ -63,7 +64,7 @@ const Expos = () => {
               <Link key={e._id} to={`/expos/${e._id}`} className="group">
                 <Card className="h-full overflow-hidden transition group-hover:shadow-lg">
                   <div className="relative h-40 bg-gradient-to-br from-brand to-navy">
-                    {e.banner && <img src={e.banner} alt="" className="h-full w-full object-cover" />}
+                    {e.banner && <img src={fileUrl(e.banner)} alt="" className="h-full w-full object-cover" />}
                     <Badge color={statusColor(e.status)} className="absolute right-3 top-3">{e.status}</Badge>
                   </div>
                   <div className="p-5">

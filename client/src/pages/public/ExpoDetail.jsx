@@ -5,6 +5,7 @@ import { CalendarDays, MapPin, Users } from 'lucide-react';
 import api from '../../services/api';
 import { toast } from '../../store/slices/uiSlice';
 import { Badge, Card, formatDate, formatDateTime, PageLoader, statusColor } from '../../components/ui';
+import { fileUrl } from '../../utils/fileUrl';
 
 const ExpoDetail = () => {
   const { id } = useParams();
@@ -48,7 +49,7 @@ const ExpoDetail = () => {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10">
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-navy to-navy-900 text-white">
-        {expo.banner && <img src={expo.banner} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
+        {expo.banner && <img src={fileUrl(expo.banner)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
         <div className="relative p-8 md:p-12">
           <Badge color={statusColor(expo.status)}>{expo.status}</Badge>
           <h1 className="mt-4 text-3xl font-bold md:text-4xl">{expo.title}</h1>
@@ -79,7 +80,7 @@ const ExpoDetail = () => {
             <p className="mt-3 whitespace-pre-line text-slate-600">{expo.description}</p>
             {expo.gallery?.length > 0 && (
               <div className="mt-4 grid grid-cols-3 gap-2">
-                {expo.gallery.map((g, i) => <img key={i} src={g} alt="" className="h-28 w-full rounded-lg object-cover" />)}
+                {expo.gallery.map((g, i) => <img key={i} src={fileUrl(g)} alt="" className="h-28 w-full rounded-lg object-cover" />)}
               </div>
             )}
           </Card>

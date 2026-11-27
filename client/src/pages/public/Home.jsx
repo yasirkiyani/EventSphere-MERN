@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, MapPin, ShieldCheck, Sparkles, Users, Zap } from 'lucide-react';
 import api from '../../services/api';
 import { Card, formatDate, PageLoader } from '../../components/ui';
+import { fileUrl } from '../../utils/fileUrl';
 
 const categories = ['Technology', 'Healthcare', 'Education', 'Manufacturing', 'Finance', 'Retail', 'Automotive', 'Other'];
 
@@ -53,7 +54,7 @@ const Home = () => {
               <Link key={e._id} to={`/expos/${e._id}`} className="group">
                 <Card className="h-full overflow-hidden transition group-hover:shadow-lg">
                   <div className="h-40 bg-gradient-to-br from-brand to-navy relative">
-                    {e.banner && <img src={e.banner} alt="" className="h-full w-full object-cover" />}
+                    {e.banner && <img src={fileUrl(e.banner)} alt="" className="h-full w-full object-cover" />}
                     <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-navy">{e.category}</span>
                   </div>
                   <div className="p-5">

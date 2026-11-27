@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Bell, CalendarDays, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { logout } from '../store/slices/authSlice';
-import api from '../services/api';
+import api, { socketOrigin } from '../services/api';
 import { io } from 'socket.io-client';
 import { toast } from '../store/slices/uiSlice';
 
@@ -20,7 +20,11 @@ const DashboardLayout = ({ title, nav, basePath, children }) => {
     const refreshUnread = () => api.get('/notifications?limit=1').then((r) => setUnread(r.data.data.unread)).catch(() => {});
     refreshUnread();
     const poll = setInterval(refreshUnread, 30000);
-    const socket = io(globalThis.__API_URL__ || '', { auth: { token: localStorage.getItem('token') } });
+    const socket = io(socketOrigin() || undefined, {
+      auth: { token: localStorage.getItem('token') },
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+    });
     socket.on('notification', (n) => {
       setUnread((u) => u + 1);
       dispatch(toast({ type: 'info', message: n.title }));

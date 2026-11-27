@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
 import { Badge, Card, EmptyState, Field, PageLoader, Pagination } from '../../components/ui';
 import { Search } from 'lucide-react';
+import { fileUrl } from '../../utils/fileUrl';
 
 const Exhibitors = () => {
   const [params, setParams] = useSearchParams();
@@ -52,7 +53,7 @@ const Exhibitors = () => {
               <Link key={p._id} to={`/exhibitors/${p._id}`} className="group">
                 <Card className="h-full transition group-hover:shadow-lg">
                   <div className="flex items-center gap-4">
-                    {p.logo ? <img src={p.logo} alt="" className="h-14 w-14 rounded-xl object-cover" />
+                    {p.logo ? <img src={fileUrl(p.logo)} alt="" className="h-14 w-14 rounded-xl object-cover" />
                       : <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-brand/10 text-xl font-bold text-brand">{p.companyName[0]}</div>}
                     <div>
                       <h3 className="font-semibold text-navy group-hover:text-brand">{p.companyName}</h3>

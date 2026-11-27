@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import api from '../../services/api';
 import { Badge, Card, PageLoader } from '../../components/ui';
 import { Mail, MapPin, Phone, Globe } from 'lucide-react';
+import { fileUrl } from '../../utils/fileUrl';
 
 const ExhibitorProfile = () => {
   const { id } = useParams();
@@ -19,7 +20,7 @@ const ExhibitorProfile = () => {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
       <Card className="flex flex-col gap-6 md:flex-row md:items-center">
-        {profile.logo ? <img src={profile.logo} alt="" className="h-24 w-24 rounded-2xl object-cover" />
+        {profile.logo ? <img src={fileUrl(profile.logo)} alt="" className="h-24 w-24 rounded-2xl object-cover" />
           : <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-brand/10 text-3xl font-bold text-brand">{profile.companyName[0]}</div>}
         <div className="flex-1">
           <div className="flex items-center gap-3">

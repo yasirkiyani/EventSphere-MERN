@@ -148,6 +148,69 @@ See `server/.env.example` and `client/.env.example`. Key values:
 3. **MongoDB:** use Atlas or a managed instance; run `npm run seed` once for demo data (optional in production).
 4. **HTTPS:** terminate TLS at the reverse proxy; set `secure` cookies automatically via `NODE_ENV=production`.
 
+## Deployment (Render + Vercel + Atlas)
+
+Production topology: **React SPA on Vercel** → **Express + Socket.IO API on Render** → **MongoDB Atlas**.
+
+### 1. MongoDB Atlas
+
+1. Create a free **M0** cluster at <https://cloud.mongodb.com>.
+2. Create a database user (Database Access → Add New Database User) and save the password.
+3. Network Access → Add IP Address → allow `0.0.0.0/0` (Render/Vercel use dynamic IPs).
+4. Connect → Drivers → copy the connection string, e.g.
+   `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/eventsphere?retryWrites=true&w=majority`
+   URL-encode special characters in the password (`@` → `%40`, `:` → `%3A`, `/` → `%2F`, etc.).
+
+### 2. Backend on Render (Web Service)
+
+- **Root Directory:** `server`
+- **Build Command:** `npm install`
+- **Start Command:** `npm start` (runs `node src/server.js`; listens on `process.env.PORT`)
+- **Health Check Path:** `/api/health`
+
+Environment variables to set in the Render dashboard:
+
+| Var | Value |
+|-----|-------|
+| `NODE_ENV` | `production` |
+| `MONGO_URI` | Atlas connection string from step 1 |
+| `JWT_SECRET` | long random string |
+| `JWT_EXPIRES_IN` | `7d` |
+| `CLIENT_URL` | your Vercel URL, e.g. `https://eventsphere.vercel.app` |
+| `SMTP_*` | optional — without it, password-reset emails are only logged |
+| `CLOUDINARY_*` | optional — without it, uploads use Render's ephemeral disk |
+| `DEMO_ADMIN_*` | optional — only used by `npm run seed` |
+
+### 3. Frontend on Vercel
+
+- Import the repo, set **Root Directory** to `client`.
+- Framework preset: Vite (build `npm run build`, output `dist` — already configured).
+- `vercel.json` includes the SPA rewrite so client-side routes don't 404.
+
+Environment variables:
+
+| Var | Value |
+|-----|-------|
+| `VITE_API_URL` | `https://<your-service>.onrender.com` (no `/api` suffix) |
+| `VITE_SOCKET_URL` | optional — defaults to `VITE_API_URL` |
+
+### 4. Seed the database
+
+From your machine (not Render), with the Atlas URI in `server/.env`:
+
+```bash
+cd server
+# set MONGO_URI=mongodb+srv://... in .env
+npm run seed
+```
+
+### Notes
+
+- Render's **free tier sleeps after ~15 min idle** — the first request after idle takes ~30–60 s to wake. Point an uptime monitor at `https://<service>.onrender.com/api/health` to keep it warm.
+- Auth cookies are `SameSite=None; Secure` in production; the Bearer token in `localStorage` remains as a fallback if third-party cookies are blocked.
+- Socket.IO runs on the same Render server — no separate service needed. Set `VITE_SOCKET_URL` only if sockets should hit a different origin.
+- Render's disk is ephemeral: set `CLOUDINARY_*` for persistent uploads, or accept that `/uploads/*` files disappear on redeploy.
+
 ## License
 
 Academic project — Aptech eProject. Demo data is clearly separated via the seed script.
