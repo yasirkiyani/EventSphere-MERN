@@ -3,10 +3,12 @@ const { asyncHandler, sendSuccess } = require('../utils/helpers');
 const config = require('../config');
 
 const setAuthCookie = (res, token) => {
+  const isProd = config.env === 'production';
   res.cookie('token', token, {
     httpOnly: true,
-    secure: config.env === 'production',
-    sameSite: 'lax',
+    // Cross-site (Vercel -> Render) requires SameSite=None + Secure in production.
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 };

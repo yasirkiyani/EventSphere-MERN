@@ -1,9 +1,15 @@
 require('dotenv').config();
 
+const clientUrls = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 const config = {
   env: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT, 10) || 5000,
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: clientUrls[0],
+  clientUrls,
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/eventsphere',
   jwtSecret: process.env.JWT_SECRET || 'dev_only_secret_change_me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
@@ -17,6 +23,11 @@ const config = {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
     from: process.env.SMTP_FROM || 'EventSphere <no-reply@eventsphere.local>',
+  },
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+    apiKey: process.env.CLOUDINARY_API_KEY,
+    apiSecret: process.env.CLOUDINARY_API_SECRET,
   },
   demoAdmin: {
     email: process.env.DEMO_ADMIN_EMAIL || 'admin@eventsphere.demo',

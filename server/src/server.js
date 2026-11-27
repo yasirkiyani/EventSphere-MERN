@@ -11,7 +11,7 @@ const start = async () => {
 
   const server = http.createServer(app);
   const io = new Server(server, {
-    cors: { origin: config.clientUrl, credentials: true },
+    cors: { origin: config.clientUrls, credentials: true },
   });
   socketService.init(io);
 

@@ -1,4 +1,5 @@
 const AppError = require('../utils/AppError');
+const config = require('../config');
 const { signToken, generateResetToken, hashResetToken } = require('../utils/token');
 const userRepo = require('../repositories/userRepository');
 const sendEmail = require('../utils/email');
@@ -30,7 +31,7 @@ const forgotPassword = async (email) => {
   const { raw, hashed } = generateResetToken();
   const expires = new Date(Date.now() + 60 * 60 * 1000);
   await userRepo.updateById(user._id, { resetPasswordToken: hashed, resetPasswordExpires: expires });
-  const link = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password?token=${raw}`;
+  const link = `${config.clientUrl}/reset-password?token=${raw}`;
   await sendEmail({
     to: user.email,
     subject: 'EventSphere - Password Reset',
