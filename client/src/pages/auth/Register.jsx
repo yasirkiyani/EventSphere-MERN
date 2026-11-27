@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { register as registerThunk } from '../../store/slices/authSlice';
-import { Field } from '../../components/ui';
+import { Field, PasswordInput } from '../../components/ui';
 import { CalendarDays } from 'lucide-react';
 
 const schema = z.object({
@@ -61,7 +61,7 @@ const Register = () => {
             <input className="input" {...register('phone')} placeholder="+1 555 000 0000" />
           </Field>
           <Field label="Password" error={errors.password?.message}>
-            <input className="input" type="password" {...register('password')} placeholder="Min 8 characters" />
+            <PasswordInput {...register('password')} placeholder="Min 8 characters" />
           </Field>
           <button className="btn-primary w-full" disabled={loading}>{loading ? 'Creating...' : 'Create Account'}</button>
           <p className="mt-4 text-center text-sm text-slate-500">

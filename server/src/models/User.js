@@ -23,6 +23,14 @@ userSchema.pre('save', async function (next) {
   next();
 });
 
+// findByIdAndUpdate / updateOne bypass pre('save'), so hash explicitly.
+userSchema.pre('findOneAndUpdate', async function (next) {
+  const update = this.getUpdate() || {};
+  const target = update.$set || update;
+  if (target.password) target.password = await bcrypt.hash(target.password, 12);
+  next();
+});
+
 userSchema.methods.matchPassword = function (candidate) {
   return bcrypt.compare(candidate, this.password);
 };

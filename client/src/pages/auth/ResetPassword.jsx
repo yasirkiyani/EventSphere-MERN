@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useState } from 'react';
 import api from '../../services/api';
-import { Field } from '../../components/ui';
+import { Field, PasswordInput } from '../../components/ui';
 
 const schema = z.object({
   password: z.string().min(8, 'At least 8 characters'),
@@ -26,7 +26,7 @@ const ResetPassword = () => {
       setDone(true);
       setTimeout(() => navigate('/login'), 2000);
     } catch (e) {
-      setError(e.response?.data?.message || 'Reset failed');
+      setError(e.response?.data?.message || (e.request ? 'Cannot reach the server. Make sure the backend is running.' : 'Reset failed'));
     }
   };
 
@@ -40,10 +40,10 @@ const ResetPassword = () => {
           <form onSubmit={handleSubmit(onSubmit)} className="mt-4">
             {error && <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
             <Field label="New password" error={errors.password?.message}>
-              <input className="input" type="password" {...register('password')} />
+              <PasswordInput {...register('password')} />
             </Field>
             <Field label="Confirm password" error={errors.confirm?.message}>
-              <input className="input" type="password" {...register('confirm')} />
+              <PasswordInput {...register('confirm')} />
             </Field>
             <button className="btn-primary w-full" disabled={isSubmitting}>{isSubmitting ? 'Updating...' : 'Update Password'}</button>
           </form>

@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useEffect } from 'react';
 import { login } from '../../store/slices/authSlice';
-import { Field } from '../../components/ui';
+import { Field, PasswordInput } from '../../components/ui';
 import { CalendarDays } from 'lucide-react';
 
 const schema = z.object({
@@ -46,7 +46,7 @@ const Login = () => {
             <input className="input" type="email" {...register('email')} placeholder="you@example.com" />
           </Field>
           <Field label="Password" error={errors.password?.message}>
-            <input className="input" type="password" {...register('password')} placeholder="••••••••" />
+            <PasswordInput {...register('password')} placeholder="••••••••" />
           </Field>
           <button className="btn-primary w-full" disabled={loading}>{loading ? 'Signing in...' : 'Sign In'}</button>
           <div className="mt-4 flex justify-between text-sm">

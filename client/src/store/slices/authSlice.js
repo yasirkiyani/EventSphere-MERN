@@ -8,7 +8,7 @@ export const login = createAsyncThunk('auth/login', async (credentials, { reject
     localStorage.setItem('user', JSON.stringify(data.data.user));
     return data.data;
   } catch (e) {
-    return rejectWithValue(e.response?.data?.message || 'Login failed');
+    return rejectWithValue(e.response?.data?.message || (e.request ? 'Cannot reach the server. Make sure the backend is running.' : 'Login failed'));
   }
 });
 
@@ -19,7 +19,7 @@ export const register = createAsyncThunk('auth/register', async (payload, { reje
     localStorage.setItem('user', JSON.stringify(data.data.user));
     return data.data;
   } catch (e) {
-    return rejectWithValue(e.response?.data?.message || 'Registration failed');
+    return rejectWithValue(e.response?.data?.message || (e.request ? 'Cannot reach the server. Make sure the backend is running.' : 'Registration failed'));
   }
 });
 

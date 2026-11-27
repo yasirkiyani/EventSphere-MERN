@@ -19,7 +19,7 @@ const ForgotPassword = () => {
       await api.post('/auth/forgot-password', data);
       setSent(true);
     } catch (e) {
-      setError(e.response?.data?.message || 'Something went wrong');
+      setError(e.response?.data?.message || (e.request ? 'Cannot reach the server. Make sure the backend is running.' : 'Something went wrong'));
     }
   };
 

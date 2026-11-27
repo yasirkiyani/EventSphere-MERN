@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { forwardRef, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 
 export const Spinner = ({ className = '' }) => (
   <div className={`animate-spin rounded-full border-2 border-slate-300 border-t-brand ${className}`} />
@@ -65,6 +66,25 @@ export const Field = ({ label, error, children }) => (
     {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
   </div>
 );
+
+export const PasswordInput = forwardRef(({ className = 'input', ...props }, ref) => {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input ref={ref} type={show ? 'text' : 'password'} className={`${className} pr-10`} {...props} />
+      <button
+        type="button"
+        tabIndex={-1}
+        onClick={() => setShow((s) => !s)}
+        aria-label={show ? 'Hide password' : 'Show password'}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+      >
+        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+});
+PasswordInput.displayName = 'PasswordInput';
 
 export const Pagination = ({ page, pages, onChange }) => {
   if (!pages || pages <= 1) return null;
