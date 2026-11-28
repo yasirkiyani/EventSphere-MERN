@@ -1,11 +1,13 @@
 import axios from 'axios';
 
 // API origin without trailing slash. Empty in dev -> use the Vite '/api' proxy.
-export const apiOrigin = () => (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+// Values come from VITE_API_URL / VITE_SOCKET_URL, injected at build time
+// via vite.config `define` (works in Jest too, unlike import.meta.env).
+export const apiOrigin = () => (globalThis.__API_URL__ || '').replace(/\/+$/, '');
 
 // Socket.IO origin: VITE_SOCKET_URL wins, falls back to VITE_API_URL.
 export const socketOrigin = () =>
-  (import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+  (globalThis.__SOCKET_URL__ || globalThis.__API_URL__ || '').replace(/\/+$/, '');
 
 const apiBase = () => {
   const origin = apiOrigin();
