@@ -1,12 +1,12 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { Field, PasswordInput } from '../../components/ui';
 
-const OTP_TTL = 120; // 2 minutes
+const OTP_TTL = 120; // 2 minutes (fallback when no expiry is provided)
 
 const schema = z.object({
   email: z.string().email('Valid email required'),
@@ -15,24 +15,32 @@ const schema = z.object({
   confirm: z.string(),
 }).refine((d) => d.password === d.confirm, { message: 'Passwords do not match', path: ['confirm'] });
 
+const secondsLeft = (expiresAtMs) => {
+  if (!expiresAtMs) return OTP_TTL;
+  return Math.max(0, Math.ceil((expiresAtMs - Date.now()) / 1000));
+};
+
 const ResetPassword = () => {
   const [params] = useSearchParams();
-  const location = useLocation();
   const emailParam = params.get('email') || '';
-  const sentAt = location.state?.sentAt;
+  const expParam = params.get('exp');
+  const expiresAtMs = expParam ? Number(expParam) : null;
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendMsg, setResendMsg] = useState('');
-  const initialLeft = sentAt
-    ? Math.max(0, OTP_TTL - Math.floor((Date.now() - sentAt) / 1000))
-    : OTP_TTL;
-  const [timeLeft, setTimeLeft] = useState(initialLeft);
+  const [timeLeft, setTimeLeft] = useState(() => secondsLeft(expiresAtMs));
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { email: emailParam },
   });
+
+  // Re-sync the countdown whenever the expiry timestamp changes (initial load,
+  // resend, or page refresh — the expiry travels in the URL so it survives refresh).
+  useEffect(() => {
+    setTimeLeft(secondsLeft(expiresAtMs));
+  }, [expiresAtMs]);
 
   useEffect(() => {
     if (!emailParam || done) return;
@@ -47,8 +55,13 @@ const ResetPassword = () => {
     setResendMsg('');
     setResending(true);
     try {
-      await api.post('/auth/forgot-password', { email: emailParam });
-      setTimeLeft(OTP_TTL);
+      const res = await api.post('/auth/forgot-password', { email: emailParam });
+      const newExpiresAt = res.data?.data?.expiresAt;
+      if (newExpiresAt) {
+        navigate(`/reset-password?email=${encodeURIComponent(emailParam)}&exp=${newExpiresAt}`, { replace: true });
+      } else {
+        setTimeLeft(OTP_TTL);
+      }
       setResendMsg('A new OTP has been sent to your email.');
     } catch (e) {
       setError(e.response?.data?.message || 'Failed to resend OTP');

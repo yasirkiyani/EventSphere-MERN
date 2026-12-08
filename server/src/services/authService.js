@@ -5,6 +5,7 @@ const sendEmail = require('../utils/email');
 const activityRepo = require('../repositories/activityRepository');
 
 const PUBLIC_ROLES = ['attendee', 'exhibitor']; // admin can never self-register
+const OTP_TTL_MS = 2 * 60 * 1000; // 2 minutes
 
 const register = async ({ name, email, password, role = 'attendee', phone }) => {
   if (!PUBLIC_ROLES.includes(role)) role = 'attendee'; // silently downgrade admin attempts
@@ -25,16 +26,21 @@ const login = async ({ email, password }) => {
 
 const forgotPassword = async (email) => {
   const user = await userRepo.findByEmail(email);
-  if (!user) return; // do not reveal whether email exists
+  if (!user) {
+    // Do not reveal whether the email exists; return a plausible expiry so the
+    // response shape is identical for existing and non-existing accounts.
+    return { expiresAt: Date.now() + OTP_TTL_MS };
+  }
   const otp = generateOtp();
   const hashed = hashOtp(otp);
-  const expires = new Date(Date.now() + 2 * 60 * 1000); // 2 minutes
+  const expires = new Date(Date.now() + OTP_TTL_MS);
   await userRepo.updateById(user._id, { resetPasswordOtp: hashed, resetPasswordOtpExpires: expires });
   await sendEmail({
     to: user.email,
     subject: 'EventSphere - Password Reset OTP',
     html: `<p>Hi ${user.name},</p><p>Your password reset OTP is: <strong>${otp}</strong></p><p>This code is valid for 2 minutes. If you did not request a password reset, please ignore this email.</p>`,
   });
+  return { expiresAt: expires.getTime() };
 };
 
 const resetPassword = async ({ email, otp, password }) => {

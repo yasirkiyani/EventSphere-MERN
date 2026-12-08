@@ -18,10 +18,14 @@ const ForgotPassword = () => {
   const onSubmit = async (data) => {
     setError('');
     try {
-      await api.post('/auth/forgot-password', data);
+      const res = await api.post('/auth/forgot-password', data);
+      const expiresAt = res.data?.data?.expiresAt;
       setEmail(data.email);
       setSent(true);
-      setTimeout(() => navigate(`/reset-password?email=${encodeURIComponent(data.email)}`, { state: { sentAt: Date.now() } }), 1200);
+      setTimeout(
+        () => navigate(`/reset-password?email=${encodeURIComponent(data.email)}&exp=${expiresAt || ''}`),
+        1200
+      );
     } catch (e) {
       setError(e.response?.data?.message || (e.request ? 'Cannot reach the server. Make sure the backend is running.' : 'Something went wrong'));
     }

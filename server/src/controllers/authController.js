@@ -31,8 +31,8 @@ exports.logout = asyncHandler(async (_req, res) => {
 });
 
 exports.forgotPassword = asyncHandler(async (req, res) => {
-  await authService.forgotPassword(req.body.email);
-  sendSuccess(res, null, 'If the email exists, an OTP has been sent');
+  const result = await authService.forgotPassword(req.body.email);
+  sendSuccess(res, result, 'If the email exists, an OTP has been sent');
 });
 
 exports.resetPassword = asyncHandler(async (req, res) => {
