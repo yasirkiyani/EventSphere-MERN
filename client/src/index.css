@@ -4,18 +4,27 @@
 
 @layer base {
   body { @apply bg-surface text-slate-800 antialiased; }
+  ::selection { @apply bg-brand/20 text-navy; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { @apply rounded-full bg-slate-300; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-slate-400; }
 }
 
 @layer components {
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-primary { @apply btn bg-brand text-white hover:bg-brand-600 shadow-sm; }
+  .btn-primary { @apply btn bg-gradient-to-r from-brand to-indigo-600 text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 hover:brightness-110; }
+  .nav-link { @apply relative transition-colors hover:text-navy; }
+  .nav-link::after {
+    content: ''; @apply absolute -bottom-0.5 left-0 h-0.5 w-0 bg-gradient-to-r from-brand to-fuchsia-500 transition-all duration-300;
+  }
+  .nav-link:hover::after, .nav-link.active::after { @apply w-full; }
   .btn-navy { @apply btn bg-navy text-white hover:bg-navy-700; }
   .btn-outline { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
   .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
   .btn-ghost { @apply btn text-slate-600 hover:bg-slate-100; }
   .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20; }
   .label { @apply mb-1 block text-sm font-medium text-slate-700; }
-  .card { @apply rounded-xl bg-white shadow-card border border-slate-100; }
+  .card { @apply rounded-2xl bg-white shadow-card border border-slate-100 transition-shadow duration-300; }
   .th { @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
   .td { @apply px-4 py-3 text-sm text-slate-700; }
   .icon-tile { @apply relative flex items-center justify-center rounded-2xl text-white shadow-[0_10px_20px_-8px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.35)]; }
@@ -41,3 +50,11 @@
 .animate-blob { animation: blob 18s ease-in-out infinite; }
 .animate-blob-alt { animation: blob 24s ease-in-out infinite reverse; }
 .group:hover .icon-wiggle { animation: wiggle 0.6s ease-in-out; }
+
+/* Animated auth-page background with floating gradient blobs */
+.auth-bg { position: relative; }
+.auth-bg::before, .auth-bg::after {
+  content: ''; position: absolute; border-radius: 9999px; filter: blur(80px); pointer-events: none;
+}
+.auth-bg::before { width: 24rem; height: 24rem; left: -6rem; top: -6rem; background: rgba(40, 104, 215, 0.35); animation: blob 18s ease-in-out infinite; }
+.auth-bg::after { width: 28rem; height: 28rem; right: -8rem; bottom: -8rem; background: rgba(217, 70, 239, 0.18); animation: blob 24s ease-in-out infinite reverse; }

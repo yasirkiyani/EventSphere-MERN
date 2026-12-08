@@ -32,8 +32,8 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-navy p-4">
-      <div className="card w-full max-w-md p-8">
+    <div className="auth-bg flex min-h-screen items-center justify-center bg-gradient-to-br from-navy via-navy-800 to-navy-900 p-4">
+      <div className="card relative z-10 w-full max-w-md p-8">
         <h1 className="text-xl font-bold text-navy">Reset your password</h1>
         {sent ? (
           <p className="mt-4 text-sm text-slate-600">

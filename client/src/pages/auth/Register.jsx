@@ -32,8 +32,8 @@ const Register = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-navy to-navy-900 p-4">
-      <div className="w-full max-w-md">
+    <div className="auth-bg flex min-h-screen items-center justify-center bg-gradient-to-br from-navy via-navy-800 to-navy-900 p-4">
+      <div className="relative z-10 w-full max-w-md">
         <div className="mb-8 text-center text-white">
           <CalendarDays className="mx-auto mb-3 h-12 w-12 text-brand" />
           <h1 className="text-2xl font-bold">Create your account</h1>

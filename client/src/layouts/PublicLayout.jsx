@@ -25,12 +25,12 @@ export const PublicLayout = () => {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2 text-navy">
             <CalendarDays className="h-7 w-7 text-brand" />
-            <span className="text-xl font-bold">Event<span className="text-brand">Sphere</span></span>
+            <span className="text-xl font-bold text-gradient">EventSphere</span>
           </Link>
           <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
-            <NavLink to="/expos" className={({ isActive }) => (isActive ? 'text-brand' : 'hover:text-navy')}>Expos</NavLink>
-            <NavLink to="/exhibitors" className={({ isActive }) => (isActive ? 'text-brand' : 'hover:text-navy')}>Exhibitors</NavLink>
-            <NavLink to="/contact" className={({ isActive }) => (isActive ? 'text-brand' : 'hover:text-navy')}>Contact</NavLink>
+            <NavLink to="/expos" className={({ isActive }) => `nav-link ${isActive ? 'active text-brand' : 'text-slate-600'}`}>Expos</NavLink>
+            <NavLink to="/exhibitors" className={({ isActive }) => `nav-link ${isActive ? 'active text-brand' : 'text-slate-600'}`}>Exhibitors</NavLink>
+            <NavLink to="/contact" className={({ isActive }) => `nav-link ${isActive ? 'active text-brand' : 'text-slate-600'}`}>Contact</NavLink>
           </nav>
           <div className="hidden items-center gap-3 md:flex">
             {user ? (

@@ -57,11 +57,13 @@ const DashboardLayout = ({ title, nav, basePath, children }) => {
             onClick={() => setOpen(false)}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                isActive ? 'bg-brand text-white' : 'hover:bg-navy-700 hover:text-white'
+                isActive ? 'bg-gradient-to-r from-brand to-indigo-600 text-white shadow-md' : 'hover:bg-navy-700 hover:text-white'
               }`
             }
           >
-            <item.icon className="h-4 w-4" />
+            <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${isActive ? 'bg-white/20' : 'bg-white/5'}`}>
+              <item.icon className="h-4 w-4" />
+            </span>
             {item.label}
             {item.to === `${basePath}/notifications` && unread > 0 && (
               <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-xs text-white">{unread}</span>
