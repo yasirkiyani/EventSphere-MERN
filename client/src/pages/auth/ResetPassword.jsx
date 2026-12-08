@@ -86,8 +86,8 @@ const ResetPassword = () => {
 
   if (!emailParam) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-navy p-4">
-        <div className="card w-full max-w-md p-8">
+      <div className="auth-bg flex min-h-screen items-center justify-center bg-gradient-to-br from-navy via-navy-800 to-navy-900 p-4">
+        <div className="card relative z-10 w-full max-w-md p-8">
           <h1 className="text-xl font-bold text-navy">Reset your password</h1>
           <p className="mt-4 text-sm text-red-600">Please request a password reset first.</p>
           <p className="mt-4 text-sm"><Link to="/forgot-password" className="text-brand hover:underline">Request OTP</Link></p>
@@ -97,8 +97,8 @@ const ResetPassword = () => {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-navy p-4">
-      <div className="card w-full max-w-md p-8">
+    <div className="auth-bg flex min-h-screen items-center justify-center bg-gradient-to-br from-navy via-navy-800 to-navy-900 p-4">
+      <div className="card relative z-10 w-full max-w-md p-8">
         <h1 className="text-xl font-bold text-navy">Enter OTP and new password</h1>
         {done && <p className="mt-4 text-sm text-emerald-600">Password updated. Redirecting to login...</p>}
         {!done && (
