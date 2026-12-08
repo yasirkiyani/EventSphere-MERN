@@ -61,7 +61,7 @@ const DashboardLayout = ({ title, nav, basePath, children }) => {
               }`
             }
           >
-            <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${isActive ? 'bg-white/20' : 'bg-white/5'}`}>
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10">
               <item.icon className="h-4 w-4" />
             </span>
             {item.label}
