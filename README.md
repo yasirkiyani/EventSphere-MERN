@@ -1,5 +1,10 @@
 # EventSphere — Expo & Event Management System
 
+🔗 **Live demo:** https://eventsphere-yasir.vercel.app
+> Backend runs on a free tier, so the first load may take 30–60 seconds to wake up.
+
+**Demo accounts:** see the table below.
+
 A production-oriented MERN stack platform for managing expos: organizers run events, exhibitors apply for booths, and attendees register with digital QR tickets — all with real-time notifications and messaging.
 
 ## Tech Stack
