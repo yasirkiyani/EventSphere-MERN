@@ -1,8 +1,97 @@
 import { useEffect, useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import api from '../../services/api';
 import { Badge, Card, EmptyState, Field, formatDate, Modal, PageLoader, Pagination, statusColor } from '../../components/ui';
 import { toast } from '../../store/slices/uiSlice';
 import { useDispatch } from 'react-redux';
+
+// Group booth details [{ num, hall }] by hall name, preserving order.
+const groupByHall = (details) => {
+  const map = new Map();
+  details.forEach((d) => {
+    const hall = d.hall || 'General';
+    if (!map.has(hall)) map.set(hall, []);
+    map.get(hall).push(d.num);
+  });
+  return [...map.entries()].map(([hall, nums]) => ({ hall, nums }));
+};
+
+// Booth column cell. Each instance owns its expand/collapse state, so rows
+// toggle independently. `booking` = requested booths on a non-approved app,
+// `changeReq` = pending boothChangeRequest booths, `assigned` = current booths.
+const BoothCell = ({ booking, changeReq, assigned }) => {
+  const [open, setOpen] = useState(false);
+  const cellStyle = { minWidth: 180 };
+
+  // C. Approved booth with a pending change request
+  if (changeReq.length) {
+    const halls = [...new Set(assigned.map((d) => d.hall).filter(Boolean))];
+    return (
+      <td className="td" style={cellStyle}>
+        <div className="font-semibold text-navy">{assigned.map((d) => d.num).join(', ') || '—'}</div>
+        {halls.length > 0 && <div className="text-xs text-slate-500">{halls.join(' · ')}</div>}
+        <div className="mt-1 text-xs font-medium text-red-600">→ Requested: {changeReq.map((d) => d.num).join(', ')}</div>
+      </td>
+    );
+  }
+
+  // A/B. Pending booking request (1+ booths, one or more halls)
+  if (booking.length) {
+    const groups = groupByHall(booking);
+    const multiHall = groups.length > 1;
+    return (
+      <td className="td" style={cellStyle}>
+        <div className="text-sm font-semibold text-navy">
+          {booking.length} booth{booking.length > 1 ? 's' : ''} requested
+        </div>
+        <div className="text-xs text-slate-500">{multiHall ? `${groups.length} halls` : groups[0].hall}</div>
+        {open && (
+          <div className="mt-2">
+            <div className="flex flex-wrap gap-1.5">
+              {booking.map((d) => (
+                <span key={d.num} className="rounded-md bg-red-100 px-1.5 py-0.5 text-[13px] font-medium text-red-700">
+                  {d.num}
+                </span>
+              ))}
+            </div>
+            {multiHall ? (
+              <div className="mt-1.5 space-y-0.5">
+                {groups.map((g) => (
+                  <div key={g.hall} className="text-xs text-slate-500">
+                    <span className="font-medium text-slate-600">{g.hall}:</span> {g.nums.join(', ')}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-1.5 text-xs text-slate-500">{groups[0].hall}</div>
+            )}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 transition hover:border-brand hover:text-brand"
+        >
+          {open ? 'Hide details' : 'View details'}
+          {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+        </button>
+      </td>
+    );
+  }
+
+  // D. Approved / assigned booths with no pending request
+  if (assigned.length) {
+    const halls = [...new Set(assigned.map((d) => d.hall).filter(Boolean))];
+    return (
+      <td className="td" style={cellStyle}>
+        <div className="font-semibold text-navy">{assigned.map((d) => d.num).join(', ')}</div>
+        {halls.length > 0 && <div className="text-xs text-slate-500">{halls.join(' · ')}</div>}
+      </td>
+    );
+  }
+
+  return <td className="td" style={cellStyle}>—</td>;
+};
 
 const AdminApplications = () => {
   const [data, setData] = useState({ items: [], pages: 0 });
@@ -69,7 +158,6 @@ const AdminApplications = () => {
     if (!r || r.status !== 'pending') return [];
     return boothDetails(r.booths?.length ? r.booths : [r.booth]);
   };
-  const boothLabel = (d) => `${d.num}${d.hall ? ` · ${d.hall}` : ''}`;
 
   const openReassign = async (app) => {
     setReassigning(app);
@@ -158,7 +246,7 @@ const AdminApplications = () => {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-slate-50"><tr>
-                <th className="th">Company</th><th className="th">Expo</th><th className="th">Category</th><th className="th">Booth</th><th className="th">Status</th><th className="th">Applied</th><th className="th text-right">Actions</th>
+                <th className="th">Company</th><th className="th">Expo</th><th className="th">Category</th><th className="th" style={{ minWidth: 180 }}>Booth</th><th className="th">Status</th><th className="th">Applied</th><th className="th text-right">Actions</th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {data.items.map((a) => (
@@ -169,30 +257,11 @@ const AdminApplications = () => {
                     </td>
                     <td className="td">{a.expo?.title}</td>
                     <td className="td"><Badge color="blue">{a.category}</Badge></td>
-                    <td className="td">
-                      {(() => { const n = appBoothNameList(a); return n.length ? n.join(', ') : '—'; })()}
-                      {a.status !== 'approved' && appBoothDetails(a).length > 0 && (
-                        <div className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-red-600">
-                          <span className="relative mt-0.5 flex h-2 w-2 shrink-0">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
-                            <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
-                          </span>
-                          <span>Wants to book: {appBoothDetails(a).map(boothLabel).join(', ')}</span>
-                        </div>
-                      )}
-                      {reqBoothDetails(a).length > 0 && (
-                        <div className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-red-600">
-                          <span className="relative mt-0.5 flex h-2 w-2 shrink-0">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
-                            <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
-                          </span>
-                          <span>
-                            Wants: {reqBoothDetails(a).map(boothLabel).join(', ')}
-                            {a.boothChangeRequest.note && <span className="block font-normal text-slate-500">"{a.boothChangeRequest.note}"</span>}
-                          </span>
-                        </div>
-                      )}
-                    </td>
+                    <BoothCell
+                      booking={a.status !== 'approved' ? appBoothDetails(a) : []}
+                      changeReq={reqBoothDetails(a)}
+                      assigned={appBoothDetails(a)}
+                    />
                     <td className="td"><Badge color={statusColor(a.status)}>{a.status}</Badge></td>
                     <td className="td">{formatDate(a.createdAt)}</td>
                     <td className="td text-right">
