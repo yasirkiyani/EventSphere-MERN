@@ -202,6 +202,32 @@ const AdminApplications = () => {
     } finally { setReassignSaving(false); }
   };
 
+  // One-click approve: backend assigns the application's reserved booths automatically.
+  const quickApprove = async (a) => {
+    try {
+      await api.post(`/exhibitors/admin/applications/${a._id}/review`, { action: 'approved' });
+      dispatch(toast({ message: 'Application approved — booth(s) assigned' }));
+      load();
+    } catch (e) {
+      dispatch(toast({ type: 'error', message: e.response?.data?.message || 'Approve failed' }));
+    }
+  };
+
+  // One-click approve of a pending booth change: assigns the requested booths.
+  const quickApproveChange = async (a) => {
+    const req = a.boothChangeRequest;
+    const ids = (req?.booths?.length ? req.booths : [req?.booth])
+      .map((b) => (b?._id || b)?.toString()).filter(Boolean);
+    if (!ids.length) { openReassign(a); return; }
+    try {
+      await api.post(`/exhibitors/admin/applications/${a._id}/reassign-booth`, { boothIds: ids });
+      dispatch(toast({ message: 'Booth change approved — exhibitor notified' }));
+      load();
+    } catch (e) {
+      dispatch(toast({ type: 'error', message: e.response?.data?.message || 'Approve failed' }));
+    }
+  };
+
   const submitReview = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -266,11 +292,11 @@ const AdminApplications = () => {
                     <td className="td">{formatDate(a.createdAt)}</td>
                     <td className="td text-right">
                       <div className="flex justify-end gap-2">
-                        {a.status !== 'approved' && <button className="btn-outline px-2 py-1 text-xs" onClick={() => openReview(a, 'approved')}>Approve</button>}
+                        {a.status !== 'approved' && <button className="btn-outline px-2 py-1 text-xs" onClick={() => quickApprove(a)}>Approve</button>}
                         {a.status !== 'rejected' && <button className="btn-danger px-2 py-1 text-xs" onClick={() => openReview(a, 'rejected')}>Reject</button>}
                         {a.status === 'pending' && <button className="btn-outline px-2 py-1 text-xs" onClick={() => openReview(a, 'under_review')}>Review</button>}
                         {a.status === 'approved' && (
-                          <button className="btn-outline px-2 py-1 text-xs" onClick={() => openReassign(a)}>
+                          <button className="btn-outline px-2 py-1 text-xs" onClick={() => (a.boothChangeRequest?.status === 'pending' ? quickApproveChange(a) : openReassign(a))}>
                             {a.boothChangeRequest?.status === 'pending' ? 'Approve Change' : 'Change Booth'}
                           </button>
                         )}
