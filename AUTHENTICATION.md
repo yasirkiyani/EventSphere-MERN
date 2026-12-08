@@ -78,9 +78,11 @@ and every Axios request sends `Authorization: Bearer <token>`
    (`resetPasswordOtp`, `resetPasswordOtpExpires` = now + 2 minutes). Both
    fields have `select: false`.
 3. Emails the OTP to the user.
-   - With SMTP configured → real email via Nodemailer.
-   - Without SMTP (default dev) → the email is printed to the **server console**
-     as `[MAIL:DEV]`. Copy the OTP from there to test.
+   - With `BREVO_API_KEY` set → real email via the Brevo HTTP API (works on
+     hosts that block SMTP ports, e.g. Render free tier).
+   - Otherwise with SMTP configured → real email via Nodemailer.
+   - Without either (default dev) → the email is printed to the **server
+     console** as `[MAIL:DEV]`. Copy the OTP from there to test.
 
 ### Reset — `POST /api/auth/reset-password`
 
@@ -190,7 +192,7 @@ payload in `socket.data.user`. Unauthenticated sockets are rejected with
 | Ownership middleware | `server/src/middleware/ownership.js` |
 | Auth endpoints | `server/src/routes/authRoutes.js` |
 | Input validation | `server/src/validators/authValidator.js` |
-| Email (SMTP or console) | `server/src/utils/email.js` |
+| Email (Brevo/SMTP/console) | `server/src/utils/email.js` |
 | Client API client + interceptors | `client/src/services/api.js` |
 | Client auth state | `client/src/store/slices/authSlice.js` |
 | Route guards | `client/src/routes/ProtectedRoute.jsx` |

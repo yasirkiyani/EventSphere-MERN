@@ -138,7 +138,8 @@ See `server/.env.example` and `client/.env.example`. Key values:
 | `MONGO_URI` | MongoDB connection string |
 | `JWT_SECRET` | Token signing secret (change in production) |
 | `CLIENT_URL` | Allowed CORS origin |
-| `SMTP_*` | Nodemailer config; without it, emails are logged to console (dev mode) |
+| `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | Brevo HTTP API email (used when set; required on Render free tier) |
+| `SMTP_*` | Nodemailer SMTP fallback; without Brevo/SMTP, emails are logged to console (dev mode) |
 | `VITE_API_URL` | Client API base (empty = use `/api` proxy) |
 
 ## Deployment

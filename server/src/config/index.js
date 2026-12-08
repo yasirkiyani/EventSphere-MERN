@@ -24,6 +24,11 @@ const config = {
     pass: process.env.SMTP_PASS,
     from: process.env.SMTP_FROM || 'EventSphere <no-reply@eventsphere.local>',
   },
+  brevo: {
+    apiKey: process.env.BREVO_API_KEY,
+    fromEmail: process.env.MAIL_FROM_EMAIL,
+    fromName: process.env.MAIL_FROM_NAME || 'EventSphere',
+  },
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,
     apiKey: process.env.CLOUDINARY_API_KEY,
