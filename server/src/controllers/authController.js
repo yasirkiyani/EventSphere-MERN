@@ -32,7 +32,7 @@ exports.logout = asyncHandler(async (_req, res) => {
 
 exports.forgotPassword = asyncHandler(async (req, res) => {
   await authService.forgotPassword(req.body.email);
-  sendSuccess(res, null, 'If the email exists, a reset link has been sent');
+  sendSuccess(res, null, 'If the email exists, an OTP has been sent');
 });
 
 exports.resetPassword = asyncHandler(async (req, res) => {

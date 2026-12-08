@@ -5,8 +5,8 @@ module.exports = {
   findByEmail: (email) => User.findOne({ email }).select('+password'),
   findById: (id) => User.findById(id),
   findByIdWithPassword: (id) => User.findById(id).select('+password'),
-  findByResetToken: (token) =>
-    User.findOne({ resetPasswordToken: token, resetPasswordExpires: { $gt: Date.now() } }).select('+resetPasswordToken +resetPasswordExpires'),
+  findByEmailForReset: (email) =>
+    User.findOne({ email }).select('+password +resetPasswordOtp +resetPasswordOtpExpires'),
   updateById: (id, data) => User.findByIdAndUpdate(id, data, { new: true, runValidators: true }),
   list: ({ role, search, page, limit }) => {
     const filter = {};

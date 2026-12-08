@@ -11,8 +11,8 @@ const userSchema = new mongoose.Schema(
     avatar: { type: String },
     isActive: { type: Boolean, default: true },
     emailVerified: { type: Boolean, default: false },
-    resetPasswordToken: { type: String, select: false },
-    resetPasswordExpires: { type: Date, select: false },
+    resetPasswordOtp: { type: String, select: false },
+    resetPasswordOtpExpires: { type: Date, select: false },
   },
   { timestamps: true }
 );
@@ -26,8 +26,10 @@ userSchema.pre('save', async function (next) {
 // findByIdAndUpdate / updateOne bypass pre('save'), so hash explicitly.
 userSchema.pre('findOneAndUpdate', async function (next) {
   const update = this.getUpdate() || {};
-  const target = update.$set || update;
-  if (target.password) target.password = await bcrypt.hash(target.password, 12);
+  if (update.password) update.password = await bcrypt.hash(update.password, 12);
+  if (update.$set && update.$set.password) {
+    update.$set.password = await bcrypt.hash(update.$set.password, 12);
+  }
   next();
 });
 
@@ -38,8 +40,8 @@ userSchema.methods.matchPassword = function (candidate) {
 userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   delete obj.password;
-  delete obj.resetPasswordToken;
-  delete obj.resetPasswordExpires;
+  delete obj.resetPasswordOtp;
+  delete obj.resetPasswordOtpExpires;
   return obj;
 };
 

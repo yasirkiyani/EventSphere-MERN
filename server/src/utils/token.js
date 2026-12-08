@@ -7,13 +7,10 @@ const signToken = (user) =>
     expiresIn: config.jwtExpiresIn,
   });
 
-const generateResetToken = () => {
-  const raw = crypto.randomBytes(32).toString('hex');
-  const hashed = crypto.createHash('sha256').update(raw).digest('hex');
-  return { raw, hashed };
-};
+const generateOtp = () =>
+  crypto.randomInt(0, 1000000).toString().padStart(6, '0');
 
-const hashResetToken = (raw) =>
-  crypto.createHash('sha256').update(raw).digest('hex');
+const hashOtp = (otp) =>
+  crypto.createHash('sha256').update(`${otp}:${config.jwtSecret}`).digest('hex');
 
-module.exports = { signToken, generateResetToken, hashResetToken };
+module.exports = { signToken, generateOtp, hashOtp };

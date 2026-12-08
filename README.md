@@ -114,7 +114,7 @@ Join an expo room client-side with `socket.emit('join-expo', expoId)`.
 
 ## Security
 
-- bcrypt (cost 12) password hashing; passwords/reset tokens never returned or logged
+- bcrypt (cost 12) password hashing; passwords/OTPs never returned or logged
 - JWT in httpOnly cookie + Bearer header; role middleware (`admin`/`exhibitor`/`attendee`)
 - Ownership checks prevent cross-user record access
 - Helmet, CORS (single origin, credentials), `express-mongo-sanitize`, rate limits (50/15min auth, 500/15min API)
@@ -137,7 +137,7 @@ See `server/.env.example` and `client/.env.example`. Key values:
 |-----|---------|
 | `MONGO_URI` | MongoDB connection string |
 | `JWT_SECRET` | Token signing secret (change in production) |
-| `CLIENT_URL` | Allowed CORS origin + password-reset link base |
+| `CLIENT_URL` | Allowed CORS origin |
 | `SMTP_*` | Nodemailer config; without it, emails are logged to console (dev mode) |
 | `VITE_API_URL` | Client API base (empty = use `/api` proxy) |
 

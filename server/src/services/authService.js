@@ -1,10 +1,8 @@
 const AppError = require('../utils/AppError');
-const config = require('../config');
-const { signToken, generateResetToken, hashResetToken } = require('../utils/token');
+const { signToken, generateOtp, hashOtp } = require('../utils/token');
 const userRepo = require('../repositories/userRepository');
 const sendEmail = require('../utils/email');
 const activityRepo = require('../repositories/activityRepository');
-const { asyncHandler } = require('../utils/helpers');
 
 const PUBLIC_ROLES = ['attendee', 'exhibitor']; // admin can never self-register
 
@@ -28,22 +26,30 @@ const login = async ({ email, password }) => {
 const forgotPassword = async (email) => {
   const user = await userRepo.findByEmail(email);
   if (!user) return; // do not reveal whether email exists
-  const { raw, hashed } = generateResetToken();
-  const expires = new Date(Date.now() + 60 * 60 * 1000);
-  await userRepo.updateById(user._id, { resetPasswordToken: hashed, resetPasswordExpires: expires });
-  const link = `${config.clientUrl}/reset-password?token=${raw}`;
+  const otp = generateOtp();
+  const hashed = hashOtp(otp);
+  const expires = new Date(Date.now() + 2 * 60 * 1000); // 2 minutes
+  await userRepo.updateById(user._id, { resetPasswordOtp: hashed, resetPasswordOtpExpires: expires });
   await sendEmail({
     to: user.email,
-    subject: 'EventSphere - Password Reset',
-    html: `<p>Hi ${user.name},</p><p>Click to reset your password (valid 1 hour):</p><p><a href="${link}">${link}</a></p>`,
+    subject: 'EventSphere - Password Reset OTP',
+    html: `<p>Hi ${user.name},</p><p>Your password reset OTP is: <strong>${otp}</strong></p><p>This code is valid for 2 minutes. If you did not request a password reset, please ignore this email.</p>`,
   });
 };
 
-const resetPassword = async ({ token, password }) => {
-  const hashed = hashResetToken(token);
-  const user = await userRepo.findByResetToken(hashed);
-  if (!user) throw new AppError('Invalid or expired reset token', 400);
-  await userRepo.updateById(user._id, { password, resetPasswordToken: null, resetPasswordExpires: null });
+const resetPassword = async ({ email, otp, password }) => {
+  const user = await userRepo.findByEmailForReset(email);
+  if (!user || !user.resetPasswordOtp || !user.resetPasswordOtpExpires) {
+    throw new AppError('Invalid or expired OTP', 400);
+  }
+  if (user.resetPasswordOtpExpires < new Date()) {
+    throw new AppError('OTP has expired', 400);
+  }
+  const hashed = hashOtp(otp);
+  if (hashed !== user.resetPasswordOtp) {
+    throw new AppError('Invalid OTP', 400);
+  }
+  await userRepo.updateById(user._id, { password, resetPasswordOtp: null, resetPasswordOtpExpires: null });
 };
 
 const getProfile = async (userId) => {

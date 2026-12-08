@@ -74,20 +74,19 @@ and every Axios request sends `Authorization: Bearer <token>`
 
 1. If the email doesn't exist → returns silently (does **not** reveal whether
    the account exists).
-2. Generates a 32-byte random token; only its **SHA-256 hash** is stored on the
-   user (`resetPasswordToken`, `resetPasswordExpires` = now + 1 hour). Both
+2. Generates a 6-digit OTP; only its **SHA-256 hash** is stored on the user
+   (`resetPasswordOtp`, `resetPasswordOtpExpires` = now + 2 minutes). Both
    fields have `select: false`.
-3. Emails a link: `{CLIENT_URL}/reset-password?token=<raw>`.
+3. Emails the OTP to the user.
    - With SMTP configured → real email via Nodemailer.
-   - Without SMTP (default dev) → the link is printed to the **server console**
-     as `[MAIL:DEV]`. Copy it from there to test.
+   - Without SMTP (default dev) → the email is printed to the **server console**
+     as `[MAIL:DEV]`. Copy the OTP from there to test.
 
 ### Reset — `POST /api/auth/reset-password`
 
-1. Client sends `{ token, password }` from the URL.
-2. Server hashes the raw token and looks up the user with
-   `resetPasswordExpires > now` — expired/invalid → `400`.
-3. `updateById` sets the new password and clears the reset fields.
+1. Client sends `{ email, otp, password }`.
+2. Server loads the user, verifies the OTP hash and expiry — invalid/expired → `400`.
+3. `updateById` sets the new password and clears the OTP fields.
    - Password hashing on updates is handled by a `pre('findOneAndUpdate')`
      hook in `User.js`, because `findByIdAndUpdate` bypasses `pre('save')`.
 
@@ -170,11 +169,11 @@ payload in `socket.data.user`. Unauthenticated sockets are rejected with
 
 ## 7. Security Details Worth Knowing
 
-- `password`, `resetPasswordToken`, `resetPasswordExpires` all have
+- `password`, `resetPasswordOtp`, `resetPasswordOtpExpires` all have
   `select: false`; `User.toJSON()` also deletes them — they can never leak
   in API responses.
-- bcrypt cost 12; reset tokens stored hashed (SHA-256), raw token only in the
-  emailed link.
+- bcrypt cost 12; OTPs are stored hashed (SHA-256), raw OTP only in the
+  emailed message.
 - Rate limits: 50 req/15min on `/api/auth/*`, 500/15min on the rest.
 - Helmet, CORS restricted to `CLIENT_URL` with credentials, mongo-sanitize.
 - JWT contains only `{ id, role }` — role is re-read from DB on every
@@ -186,7 +185,7 @@ payload in `socket.data.user`. Unauthenticated sockets are rejected with
 |---------|------|
 | Role enum & password hooks | `server/src/models/User.js` |
 | Register/login/reset logic | `server/src/services/authService.js` |
-| JWT sign/verify, reset tokens | `server/src/utils/token.js` |
+| JWT sign/verify, OTP helpers | `server/src/utils/token.js` |
 | `protect` / `authorize` | `server/src/middleware/auth.js` |
 | Ownership middleware | `server/src/middleware/ownership.js` |
 | Auth endpoints | `server/src/routes/authRoutes.js` |
