@@ -6,6 +6,7 @@ import api from '../../services/api';
 import { toast } from '../../store/slices/uiSlice';
 import { Badge, Card, formatDate, formatDateTime, PageLoader, statusColor } from '../../components/ui';
 import { fileUrl } from '../../utils/fileUrl';
+import { expoTheme } from '../../utils/expoTheme';
 
 const ExpoDetail = () => {
   const { id } = useParams();
@@ -48,7 +49,7 @@ const ExpoDetail = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-navy to-navy-900 text-white">
+      <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${expoTheme(expo.category).gradient} text-white`}>
         {expo.banner && <img src={fileUrl(expo.banner)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
         <div className="relative p-8 md:p-12">
           <Badge color={statusColor(expo.status)}>{expo.status}</Badge>

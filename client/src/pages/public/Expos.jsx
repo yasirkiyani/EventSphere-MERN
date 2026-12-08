@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { Badge, Card, EmptyState, Field, formatDate, PageLoader, Pagination, statusColor } from '../../components/ui';
 import { Search } from 'lucide-react';
 import { fileUrl } from '../../utils/fileUrl';
+import { expoTheme } from '../../utils/expoTheme';
 
 const Expos = () => {
   const [params, setParams] = useSearchParams();
@@ -62,8 +63,8 @@ const Expos = () => {
           <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {data.items.map((e) => (
               <Link key={e._id} to={`/expos/${e._id}`} className="group">
-                <Card className="h-full overflow-hidden transition group-hover:shadow-lg">
-                  <div className="relative h-40 bg-gradient-to-br from-brand to-navy">
+                <Card className="h-full overflow-hidden transition duration-300 group-hover:-translate-y-1 group-hover:shadow-xl">
+                  <div className={`relative h-44 bg-gradient-to-br ${expoTheme(e.category).gradient}`}>
                     {e.banner && <img src={fileUrl(e.banner)} alt="" className="h-full w-full object-cover" />}
                     <Badge color={statusColor(e.status)} className="absolute right-3 top-3">{e.status}</Badge>
                   </div>
