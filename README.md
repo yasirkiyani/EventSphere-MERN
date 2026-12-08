@@ -1,11 +1,37 @@
 # EventSphere — Expo & Event Management System
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-eventsphere--yasir.vercel.app-2563eb?style=for-the-badge)](https://eventsphere-yasir.vercel.app)
+
 🔗 **Live demo:** https://eventsphere-yasir.vercel.app
-> Backend runs on a free tier, so the first load may take 30–60 seconds to wake up.
 
-**Demo accounts:** see the table below.
+> The backend runs on a free hosting tier, so the **first load may take 30–60 seconds** while the server wakes up. After that, the app responds normally.
 
-A production-oriented MERN stack platform for managing expos: organizers run events, exhibitors apply for booths, and attendees register with digital QR tickets — all with real-time notifications and messaging.
+A production-oriented **MERN stack** platform for managing expos and trade shows: organizers run events, exhibitors apply for booths, and attendees register with digital QR tickets — all with real-time notifications and messaging.
+
+Built as an Aptech eProject (Diploma in IT Software Engineering).
+
+## Highlights
+
+- **Three role-based portals:** Admin/Organizer, Exhibitor, Attendee
+- **Interactive booth floor plans** with application review, approval and booth assignment
+- **Digital QR tickets** with capacity and duplicate-registration checks
+- **Schedule management** with speaker assignment and time-conflict detection
+- **Real-time notifications and direct messaging** (Socket.IO)
+- **Analytics dashboard and CSV reports** (Recharts)
+- **Secure password reset** with a time-limited email OTP (Brevo HTTP API)
+- **Layered backend architecture** with transactions, role-based access control and test coverage
+
+## Screenshots
+
+> Add your screenshots to `docs/screenshots/` using these file names.
+
+| Admin dashboard | Booth floor plan |
+|---|---|
+| ![Admin dashboard](docs/screenshots/admin-dashboard.png) | ![Booth floor plan](docs/screenshots/floor-plan.png) |
+
+| QR ticket | Attendee expo page |
+|---|---|
+| ![QR ticket](docs/screenshots/ticket.png) | ![Attendee expo page](docs/screenshots/attendee-expo.png) |
 
 ## Tech Stack
 
@@ -14,11 +40,12 @@ A production-oriented MERN stack platform for managing expos: organizers run eve
 | Frontend | React 18, Vite, Tailwind CSS, Redux Toolkit, React Router DOM, Axios, React Hook Form, Zod, Recharts, Lucide React, Socket.IO Client, react-qr-code |
 | Backend  | Node.js, Express, MongoDB, Mongoose, JWT, bcryptjs, Multer, Nodemailer, Socket.IO, Helmet, CORS, express-rate-limit, express-validator |
 | Testing  | Jest, Supertest, mongodb-memory-server (API), React Testing Library (UI) |
+| Hosting  | Vercel (frontend), Render (API + Socket.IO), MongoDB Atlas (database), Brevo (email) |
 
 ## Project Structure
 
 ```
-E-Project mern/
+EventSphere-MERN/
 ├── client/                  # React SPA (Vite)
 │   └── src/
 │       ├── components/      # Reusable UI (cards, modals, badges, pagination)
@@ -44,7 +71,9 @@ E-Project mern/
 
 **Backend flow:** `Routes → Middleware → Controllers → Services → Repositories → MongoDB`
 
-## Quick Start
+For details on the authentication and password-reset flow, see [AUTHENTICATION.md](AUTHENTICATION.md).
+
+## Quick Start (Local)
 
 ### Prerequisites
 - Node.js 18+
@@ -73,18 +102,20 @@ The Vite dev server proxies `/api` and `/uploads` to `localhost:5000`.
 
 ## Demo Accounts (created by `npm run seed`)
 
-| Role      | Email                        | Password       |
-|-----------|------------------------------|----------------|
-| Admin     | `admin@eventsphere.demo`     | `Admin@123`    |
-| Exhibitor | `exhibitor@eventsphere.demo` | `Exhibitor@123`|
-| Attendee  | `attendee1..5@eventsphere.demo` | `Attendee@123` |
+| Role      | Email                           | Password        |
+|-----------|---------------------------------|-----------------|
+| Admin     | `admin@eventsphere.demo`        | `Admin@123`     |
+| Exhibitor | `exhibitor@eventsphere.demo`    | `Exhibitor@123` |
+| Attendee  | `attendee1..5@eventsphere.demo` | `Attendee@123`  |
 
-Seed data includes: 1 published expo (TechConnect 2026 Summit), 1 hall with 30 booths (interactive floor plan), 1 exhibitor with approved application + assigned booth, 3 sessions with a speaker, and 5 attendee registrations with QR tickets.
+> These are public demo accounts on a shared demo database. Data may be reset at any time, so please do not store real information.
+
+Seed data includes: 1 published expo (TechConnect 2026 Summit), 1 hall with 30 booths (interactive floor plan), 1 exhibitor with an approved application and assigned booth, 3 sessions with a speaker, and 5 attendee registrations with QR tickets.
 
 ## Roles & Portals
 
 - **Admin/Organizer** (`/admin`): dashboard analytics (Recharts), expo CRUD, exhibitor application review (approve/reject/assign booth), hall & booth management with visual floor plans, schedule management with conflict detection, attendee management + check-in + CSV export, reports & CSV downloads, feedback responses, announcements.
-- **Exhibitor** (`/exhibitor`): company profile, apply to expos, track applications, reserve booths from floor plan, view neighboring exhibitors and message them, event schedule, notifications.
+- **Exhibitor** (`/exhibitor`): company profile, apply to expos, track applications, reserve booths from the floor plan, view neighboring exhibitors and message them, event schedule, notifications.
 - **Attendee** (`/attendee`): browse/search/filter expos, register (capacity + duplicate checks), digital tickets with QR codes, session browsing + bookmarks, messages, notifications, feedback.
 
 ## API Overview
@@ -104,6 +135,7 @@ Base URL: `http://localhost:5000/api` — all responses `{ success, message, dat
 | Feedback | `POST /feedback`, `GET /feedback` (admin), `POST /feedback/:id/respond` |
 | Analytics | `GET /analytics/overview`, `/registration-chart`, `/expo-performance`, `/popular-sessions`, `/booth-occupancy`, `/attendee-report`, `/reports/:type.csv`, `/activity` |
 | Uploads | `POST` multipart via expo/exhibitor endpoints; files served at `/uploads/*` |
+| Health | `GET /health` |
 
 See `server/src/routes/` for the authoritative endpoint list.
 
@@ -111,27 +143,28 @@ See `server/src/routes/` for the authoritative endpoint list.
 
 Clients connect with the JWT (`auth.token`). Events emitted:
 
-- `notification` — pushed to `user:{id}` room on every notification
+- `notification` — pushed to the `user:{id}` room on every notification
 - `message` — new direct message
-- `session.cancelled` — broadcast to `expo:{id}` room
+- `session.cancelled` — broadcast to the `expo:{id}` room
 
 Join an expo room client-side with `socket.emit('join-expo', expoId)`.
 
 ## Security
 
-- bcrypt (cost 12) password hashing; passwords/OTPs never returned or logged
-- JWT in httpOnly cookie + Bearer header; role middleware (`admin`/`exhibitor`/`attendee`)
+- bcrypt (cost 12) password hashing; passwords are never returned or logged
+- Password reset uses a hashed, time-limited OTP; OTPs are only written to the server log when no email provider is configured (local development mode)
+- JWT in an httpOnly cookie plus a Bearer header; role middleware (`admin`/`exhibitor`/`attendee`)
 - Ownership checks prevent cross-user record access
 - Helmet, CORS (single origin, credentials), `express-mongo-sanitize`, rate limits (50/15min auth, 500/15min API)
 - Multer: MIME whitelist + 5 MB limit + max 5 files
-- MongoDB transactions for registration+ticket and application review+booth assignment
-- Unique compound indexes enforce one-registration-per-user-per-expo, one-application-per-expo, unique booth numbers per hall
+- MongoDB transactions for registration + ticket and application review + booth assignment
+- Unique compound indexes enforce one registration per user per expo, one application per expo, and unique booth numbers per hall
 
 ## Testing
 
 ```bash
-cd server && npm test     # Jest + Supertest + mongodb-memory-server (16 tests)
-cd client && npm test     # Jest + React Testing Library (3 tests)
+cd server && npm test     # Jest + Supertest + mongodb-memory-server
+cd client && npm test     # Jest + React Testing Library
 ```
 
 ## Environment Variables
@@ -141,18 +174,14 @@ See `server/.env.example` and `client/.env.example`. Key values:
 | Var | Purpose |
 |-----|---------|
 | `MONGO_URI` | MongoDB connection string |
-| `JWT_SECRET` | Token signing secret (change in production) |
+| `JWT_SECRET` | Token signing secret (use a long random value in production) |
+| `JWT_EXPIRES_IN` | Token lifetime, e.g. `7d` |
 | `CLIENT_URL` | Allowed CORS origin |
-| `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | Brevo HTTP API email (used when set; required on Render free tier) |
-| `SMTP_*` | Nodemailer SMTP fallback; without Brevo/SMTP, emails are logged to console (dev mode) |
-| `VITE_API_URL` | Client API base (empty = use `/api` proxy) |
-
-## Deployment
-
-1. **Backend:** set all env vars (strong `JWT_SECRET`, production `MONGO_URI`, `CLIENT_URL`, `NODE_ENV=production`), `npm install --omit=dev`, `npm start` (or PM2: `pm2 start src/server.js --name eventsphere`).
-2. **Frontend:** `npm run build`, serve `client/dist` via Nginx/Apache/CDN; configure SPA fallback to `index.html` and proxy `/api` + `/uploads` to the API.
-3. **MongoDB:** use Atlas or a managed instance; run `npm run seed` once for demo data (optional in production).
-4. **HTTPS:** terminate TLS at the reverse proxy; set `secure` cookies automatically via `NODE_ENV=production`.
+| `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | Brevo HTTP API email (used when set; needed on hosts that block SMTP, such as Render's free tier) |
+| `SMTP_*` | Nodemailer SMTP fallback; without Brevo or SMTP, emails are logged to the console (dev mode) |
+| `CLOUDINARY_*` | Optional persistent file uploads |
+| `VITE_API_URL` | Client API base URL (empty = use the `/api` dev proxy) |
+| `VITE_SOCKET_URL` | Optional Socket.IO origin (defaults to `VITE_API_URL`) |
 
 ## Deployment (Render + Vercel + Atlas)
 
@@ -162,9 +191,10 @@ Production topology: **React SPA on Vercel** → **Express + Socket.IO API on Re
 
 1. Create a free **M0** cluster at <https://cloud.mongodb.com>.
 2. Create a database user (Database Access → Add New Database User) and save the password.
-3. Network Access → Add IP Address → allow `0.0.0.0/0` (Render/Vercel use dynamic IPs).
-4. Connect → Drivers → copy the connection string, e.g.
+3. Network Access → Add IP Address → allow `0.0.0.0/0` (Render and Vercel use dynamic IPs).
+4. Connect → Drivers → copy the connection string, for example:
    `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/eventsphere?retryWrites=true&w=majority`
+
    URL-encode special characters in the password (`@` → `%40`, `:` → `%3A`, `/` → `%2F`, etc.).
 
 ### 2. Backend on Render (Web Service)
@@ -182,16 +212,20 @@ Environment variables to set in the Render dashboard:
 | `MONGO_URI` | Atlas connection string from step 1 |
 | `JWT_SECRET` | long random string |
 | `JWT_EXPIRES_IN` | `7d` |
-| `CLIENT_URL` | your Vercel URL, e.g. `https://eventsphere.vercel.app` |
-| `SMTP_*` | optional — without it, password-reset emails are only logged |
+| `CLIENT_URL` | your Vercel URL, e.g. `https://eventsphere-yasir.vercel.app` (no trailing slash) |
+| `BREVO_API_KEY` | Brevo API key (create it under SMTP & API → API Keys) |
+| `MAIL_FROM_EMAIL` | a sender verified in Brevo |
+| `MAIL_FROM_NAME` | e.g. `EventSphere` |
 | `CLOUDINARY_*` | optional — without it, uploads use Render's ephemeral disk |
 | `DEMO_ADMIN_*` | optional — only used by `npm run seed` |
 
+> Render's free tier blocks outbound SMTP ports, so email is sent through the Brevo HTTP API. Do not set `SMTP_*` on Render free.
+
 ### 3. Frontend on Vercel
 
-- Import the repo, set **Root Directory** to `client`.
-- Framework preset: Vite (build `npm run build`, output `dist` — already configured).
-- `vercel.json` includes the SPA rewrite so client-side routes don't 404.
+- Import the repo and set **Root Directory** to `client`.
+- Framework preset: Vite (build `npm run build`, output `dist`).
+- `vercel.json` includes the SPA rewrite so client-side routes don't return 404.
 
 Environment variables:
 
@@ -200,9 +234,11 @@ Environment variables:
 | `VITE_API_URL` | `https://<your-service>.onrender.com` (no `/api` suffix) |
 | `VITE_SOCKET_URL` | optional — defaults to `VITE_API_URL` |
 
+Vite reads these at build time, so **redeploy** after changing them.
+
 ### 4. Seed the database
 
-From your machine (not Render), with the Atlas URI in `server/.env`:
+Run this from your own machine (not on Render), with the Atlas URI in `server/.env`:
 
 ```bash
 cd server
@@ -212,10 +248,11 @@ npm run seed
 
 ### Notes
 
-- Render's **free tier sleeps after ~15 min idle** — the first request after idle takes ~30–60 s to wake. Point an uptime monitor at `https://<service>.onrender.com/api/health` to keep it warm.
-- Auth cookies are `SameSite=None; Secure` in production; the Bearer token in `localStorage` remains as a fallback if third-party cookies are blocked.
-- Socket.IO runs on the same Render server — no separate service needed. Set `VITE_SOCKET_URL` only if sockets should hit a different origin.
+- Render's **free tier sleeps after ~15 minutes idle**, so the first request afterwards takes ~30–60 seconds. Point an uptime monitor at `https://<service>.onrender.com/api/health` to keep it warm.
+- Auth cookies are `SameSite=None; Secure` in production; the Bearer token in `localStorage` is kept as a fallback in case third-party cookies are blocked.
+- Socket.IO runs on the same Render server, so no separate service is needed.
 - Render's disk is ephemeral: set `CLOUDINARY_*` for persistent uploads, or accept that `/uploads/*` files disappear on redeploy.
+- Emails sent from a Gmail address through Brevo may show a Gmail "be careful with this message" banner. Use a sender on your own authenticated domain (SPF/DKIM/DMARC) to remove it.
 
 ## License
 
