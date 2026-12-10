@@ -176,7 +176,12 @@ payload in `socket.data.user`. Unauthenticated sockets are rejected with
   in API responses.
 - bcrypt cost 12; OTPs are stored hashed (SHA-256), raw OTP only in the
   emailed message.
-- Rate limits: 50 req/15min on `/api/auth/*`, 500/15min on the rest.
+- Rate limits: 10 req/15min per IP on credential endpoints (login, register,
+  forgot/reset password), 50/15min on the rest of `/api/auth`, 500/15min elsewhere.
+- Account lockout: 5 consecutive failed logins lock the account for 15 minutes
+  (`failedLoginAttempts`/`lockedUntil` on User, `select: false`). Successful
+  login or password reset clears the counters. Errors stay generic
+  ("Invalid credentials") so attempts don't reveal account details.
 - Helmet, CORS restricted to `CLIENT_URL` with credentials, mongo-sanitize.
 - JWT contains only `{ id, role }` — role is re-read from DB on every
   `protect` call, so role changes take effect immediately.

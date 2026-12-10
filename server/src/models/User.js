@@ -13,6 +13,8 @@ const userSchema = new mongoose.Schema(
     emailVerified: { type: Boolean, default: false },
     resetPasswordOtp: { type: String, select: false },
     resetPasswordOtpExpires: { type: Date, select: false },
+    failedLoginAttempts: { type: Number, default: 0, select: false },
+    lockedUntil: { type: Date, select: false },
   },
   { timestamps: true }
 );
@@ -42,6 +44,8 @@ userSchema.methods.toJSON = function () {
   delete obj.password;
   delete obj.resetPasswordOtp;
   delete obj.resetPasswordOtpExpires;
+  delete obj.failedLoginAttempts;
+  delete obj.lockedUntil;
   return obj;
 };
 

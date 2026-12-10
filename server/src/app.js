@@ -21,9 +21,17 @@ app.use(cookieParser());
 app.use(mongoSanitize());
 if (config.env === 'development') app.use(morgan('dev'));
 
-// Rate limiting: strict on auth, general elsewhere
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 50, standardHeaders: true, legacyHeaders: false });
-const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 500, standardHeaders: true, legacyHeaders: false });
+// Rate limiting: strict on credential endpoints, general elsewhere.
+// JSON handler keeps the { success, message } response shape for the client.
+const tooMany = (_req, res) =>
+  res.status(429).json({ success: false, message: 'Too many attempts. Please try again later.' });
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 50, standardHeaders: true, legacyHeaders: false, handler: tooMany });
+const credentialLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, handler: tooMany });
+const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 500, standardHeaders: true, legacyHeaders: false, handler: tooMany });
+app.use('/api/auth/login', credentialLimiter);
+app.use('/api/auth/register', credentialLimiter);
+app.use('/api/auth/forgot-password', credentialLimiter);
+app.use('/api/auth/reset-password', credentialLimiter);
 app.use('/api/auth', authLimiter);
 app.use('/api', apiLimiter);
 

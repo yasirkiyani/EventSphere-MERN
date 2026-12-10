@@ -17,10 +17,20 @@ const register = async ({ name, email, password, role = 'attendee', phone }) => 
   return { user, token };
 };
 
+const MAX_FAILED_LOGINS = 5;
+const LOGIN_LOCK_MINUTES = 15;
+
 const login = async ({ email, password }) => {
   const user = await userRepo.findByEmail(email);
-  if (!user || !(await user.matchPassword(password))) throw new AppError('Invalid credentials', 401);
+  if (user?.lockedUntil && user.lockedUntil > new Date()) {
+    throw new AppError('Too many failed login attempts. Please try again later.', 429);
+  }
+  if (!user || !(await user.matchPassword(password))) {
+    if (user) await userRepo.recordFailedLogin(user._id, { maxAttempts: MAX_FAILED_LOGINS, lockMinutes: LOGIN_LOCK_MINUTES });
+    throw new AppError('Invalid credentials', 401);
+  }
   if (!user.isActive) throw new AppError('Account is disabled', 403);
+  if (user.failedLoginAttempts || user.lockedUntil) await userRepo.clearFailedLogins(user._id);
   return { user, token: signToken(user) };
 };
 
@@ -55,7 +65,13 @@ const resetPassword = async ({ email, otp, password }) => {
   if (hashed !== user.resetPasswordOtp) {
     throw new AppError('Invalid OTP', 400);
   }
-  await userRepo.updateById(user._id, { password, resetPasswordOtp: null, resetPasswordOtpExpires: null });
+  await userRepo.updateById(user._id, {
+    password,
+    resetPasswordOtp: null,
+    resetPasswordOtpExpires: null,
+    failedLoginAttempts: 0,
+    lockedUntil: null,
+  });
 };
 
 const getProfile = async (userId) => {
